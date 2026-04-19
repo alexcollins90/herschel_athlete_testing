@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Athlete Testing Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --white:      #ffffff;
+    --offwhite:   #fdf5f8;
+    --pink-baby:  #ffd6e3;
+    --pink-light: #ffaecb;
+    --pink-hot:   #ff1a75;
+    --pink-deep:  #cc0058;
+    --navy:       #0d1b40;
+    --navy-mid:   #1e3166;
+    --navy-light: #2f4a8f;
+    --grey-100:   #f7f0f4;
+    --grey-200:   #eedde8;
+    --grey-400:   #b8a0b0;
+    --grey-600:   #7a6070;
+    --shadow-sm:  0 2px 12px rgba(13,27,64,.07);
+    --shadow-md:  0 6px 28px rgba(13,27,64,.11);
+    --shadow-lg:  0 16px 56px rgba(13,27,64,.14);
+    --radius:     14px;
+    --radius-sm:  8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--offwhite); color: var(--navy); min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--grey-100); }
+  ::-webkit-scrollbar-thumb { background: var(--pink-light); border-radius: 3px; }
+
+  /* NAV */
+  .nav { background: var(--white); border-bottom: 2px solid var(--pink-baby); padding: 0 32px; height: 68px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+  .nav-brand { display: flex; align-items: center; gap: 12px; }
+  .nav-logo { width: 40px; height: 40px; background: var(--pink-hot); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .nav-title { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 20px; color: var(--navy); letter-spacing: -.3px; }
+  .nav-title span { color: var(--pink-hot); }
+  .nav-file-badge { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--grey-600); background: var(--grey-100); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--grey-200); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* STEPPER */
+  .stepper { display: flex; align-items: center; }
+  .step-item { display: flex; align-items: center; }
+  .step-dot { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .step-circle { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px; transition: all .25s; }
+  .step-circle.done   { background: var(--pink-hot); color: white; }
+  .step-circle.active { background: var(--navy); color: white; }
+  .step-circle.idle   { background: var(--grey-200); color: var(--grey-600); }
+  .step-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .step-label.done   { color: var(--pink-hot); }
+  .step-label.active { color: var(--navy); }
+  .step-label.idle   { color: var(--grey-400); }
+  .step-line { width: 40px; height: 2px; margin-bottom: 18px; transition: background .25s; }
+  .step-line.done { background: var(--pink-hot); }
+  .step-line.idle { background: var(--grey-200); }
+
+  /* PAGE */
+  .page { max-width: 1080px; margin: 0 auto; padding: 40px 24px 80px; }
+  .page-title { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 44px; color: var(--navy); line-height: 1.05; letter-spacing: -.5px; margin-bottom: 10px; }
+  .page-title .accent { color: var(--pink-hot); }
+  .page-sub { color: var(--grey-600); font-size: 15px; max-width: 540px; line-height: 1.6; margin-bottom: 36px; }
+
+  /* CARD */
+  .card { background: var(--white); border-radius: var(--radius); border: 1.5px solid var(--grey-200); box-shadow: var(--shadow-sm); padding: 28px; transition: box-shadow .2s; }
+  .card:hover { box-shadow: var(--shadow-md); }
+  .card-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--grey-600); margin-bottom: 14px; }
+
+  /* UPLOAD */
+  .upload-zone { border: 2.5px dashed var(--pink-light); border-radius: var(--radius); background: var(--offwhite); padding: 56px 32px; display: flex; flex-direction: column; align-items: center; gap: 16px; cursor: pointer; transition: all .2s; text-align: center; }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--pink-hot); background: var(--pink-baby); transform: scale(1.005); }
+  .upload-icon { width: 64px; height: 64px; background: var(--pink-baby); border-radius: 16px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--pink-light); transition: background .2s; }
+  .upload-zone:hover .upload-icon, .upload-zone.drag .upload-icon { background: var(--pink-hot); border-color: var(--pink-hot); }
+  .upload-zone:hover .upload-icon svg, .upload-zone.drag .upload-icon svg { stroke: white !important; }
+  .upload-title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 22px; color: var(--navy); }
+  .upload-hint { font-size: 13px; color: var(--grey-600); }
+
+  /* DEMO */
+  .demo-card { background: var(--navy); border-radius: var(--radius); padding: 36px 28px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; cursor: pointer; transition: all .2s; }
+  .demo-card:hover { background: var(--navy-mid); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .demo-icon { width: 64px; height: 64px; background: rgba(255,26,117,.2); border-radius: 16px; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255,26,117,.4); }
+  .demo-title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 20px; color: white; }
+  .demo-hint { font-size: 13px; color: rgba(255,255,255,.55); }
+
+  /* FORMAT GUIDE */
+  .format-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .format-item { background: var(--grey-100); border-radius: var(--radius-sm); padding: 16px; border: 1px solid var(--grey-200); }
+  .format-sheet { font-size: 11px; font-weight: 700; letter-spacing: .07em; color: var(--pink-hot); text-transform: uppercase; margin-bottom: 8px; }
+  .format-col { font-size: 13px; color: var(--grey-600); display: flex; align-items: flex-start; gap: 6px; margin-bottom: 5px; line-height: 1.4; }
+  .format-col::before { content: '->'; color: var(--pink-hot); flex-shrink: 0; font-size: 11px; margin-top: 1px; }
+
+  /* BUTTONS */
+  .btn { padding: 12px 28px; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 15px; cursor: pointer; transition: all .18s; border: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: var(--pink-hot); color: white; box-shadow: 0 4px 18px rgba(255,26,117,.35); }
+  .btn-primary:hover { background: var(--pink-deep); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(255,26,117,.45); }
+  .btn-primary:disabled { background: var(--grey-200); color: var(--grey-400); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn-outline { background: white; color: var(--navy); border: 1.5px solid var(--grey-200); }
+  .btn-outline:hover { border-color: var(--navy); background: var(--grey-100); }
+  .btn-navy { background: var(--navy); color: white; }
+  .btn-navy:hover { background: var(--navy-mid); }
+  .btn-ghost-red { background: transparent; color: var(--grey-400); border: none; padding: 4px 8px; font-size: 15px; cursor: pointer; border-radius: 6px; transition: all .15s; line-height: 1; font-family: 'DM Sans', sans-serif; }
+  .btn-ghost-red:hover { color: #e0224e; background: #fff0f5; }
+  .btn-lg { padding: 15px 40px; font-size: 16px; border-radius: 10px; }
+
+  /* PILLS */
+  .pill { padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--grey-200); background: white; color: var(--grey-600); transition: all .15s; white-space: nowrap; }
+  .pill:hover { border-color: var(--pink-light); color: var(--pink-hot); }
+  .pill.active { background: var(--pink-hot); border-color: var(--pink-hot); color: white; }
+
+  /* FORM */
+  .field-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--grey-600); margin-bottom: 7px; }
+  .field-input { width: 100%; padding: 11px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--grey-200); background: var(--white); color: var(--navy); font-family: 'DM Sans', sans-serif; font-size: 14px; transition: border-color .15s; outline: none; }
+  .field-input:focus { border-color: var(--pink-hot); box-shadow: 0 0 0 3px rgba(255,26,117,.1); }
+  input[type="date"]::-webkit-calendar-picker-indicator { opacity: .4; cursor: pointer; }
+  select.field-input { cursor: pointer; }
+
+  /* TEST CHECKS */
+  .test-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
+  .test-check-item { display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: var(--radius-sm); border: 1.5px solid var(--grey-200); cursor: pointer; transition: all .15s; user-select: none; background: white; }
+  .test-check-item:hover { border-color: var(--pink-light); background: var(--offwhite); }
+  .test-check-item.checked { border-color: var(--pink-hot); background: #fff0f5; }
+  .checkbox-box { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--grey-200); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; background: white; }
+  .test-check-item.checked .checkbox-box { background: var(--pink-hot); border-color: var(--pink-hot); }
+  .test-check-item.checked .checkbox-box svg { display: block; }
+  .checkbox-box svg { display: none; }
+  .check-label { font-size: 13px; font-weight: 500; color: var(--navy); }
+
+  /* WALK-IN BAR */
+  .add-athlete-bar {
+    background: white;
+    border: 2px solid var(--pink-baby);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .walkin-badge {
+    position: absolute;
+    top: -12px; left: 18px;
+    background: var(--pink-hot);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    padding: 3px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .add-field { display: flex; flex-direction: column; gap: 6px; }
+  .add-field-name  { flex: 1; min-width: 200px; }
+  .add-field-group { min-width: 200px; }
+  .add-field-custom { min-width: 170px; }
+
+  /* RESULTS TABLE */
+  .results-wrap { overflow-x: auto; border-radius: var(--radius); border: 1.5px solid var(--grey-200); box-shadow: var(--shadow-sm); }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  thead tr { background: var(--navy); }
+  thead th { padding: 13px 14px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
+  thead th.th-test { color: var(--pink-baby); text-align: center; min-width: 130px; }
+  thead th.th-sticky { position: sticky; left: 0; z-index: 3; background: var(--navy); }
+  tbody tr { border-bottom: 1px solid var(--grey-100); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--offwhite) !important; }
+  tbody tr:nth-child(even) { background: #fdf8fb; }
+  td { padding: 8px 14px; font-size: 14px; color: var(--navy); vertical-align: middle; }
+  td.td-sticky { position: sticky; left: 0; z-index: 2; background: white; }
+  tbody tr:nth-child(even) td.td-sticky { background: #fdf8fb; }
+  .athlete-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .filled-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--grey-200); flex-shrink: 0; transition: background .15s; }
+  .filled-dot.has-data { background: var(--pink-hot); }
+
+  /* GROUP TAGS — smart class vs team */
+  .group-tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+  .group-tag.is-class  { background: var(--pink-baby); color: var(--navy-mid); }
+  .group-tag.is-team   { background: var(--navy);      color: white; }
+  .group-tag.is-walkin { background: linear-gradient(135deg, var(--pink-hot), var(--pink-deep)); color: white; }
+  tr.manual-row td.td-sticky { border-left: 3px solid var(--pink-hot); }
+
+  /* RESULT INPUT */
+  .res-input { width: 100%; max-width: 110px; padding: 7px 10px; border-radius: 6px; border: 1.5px solid var(--grey-200); background: white; color: var(--navy); font-family: 'DM Mono', monospace; font-size: 13px; text-align: center; outline: none; transition: all .15s; display: block; margin: 0 auto; }
+  .res-input:focus { border-color: var(--pink-hot); box-shadow: 0 0 0 3px rgba(255,26,117,.1); }
+  .res-input.has-val { border-color: var(--pink-light); background: #fff0f5; }
+  td.td-result { text-align: center; padding: 6px 10px; }
+
+  /* PROGRESS */
+  .progress-bar { height: 7px; border-radius: 4px; background: var(--grey-200); overflow: hidden; width: 140px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--pink-hot); transition: width .4s cubic-bezier(.4,0,.2,1); }
+
+  /* STAT CHIPS */
+  .stat-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat-chip { background: white; border: 1.5px solid var(--grey-200); border-radius: 8px; padding: 6px 14px; display: flex; gap: 6px; align-items: baseline; }
+  .stat-key { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--grey-600); }
+  .stat-val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--pink-hot); font-weight: 500; }
+
+  /* SUCCESS */
+  .success-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 60px 0; }
+  .success-check { width: 88px; height: 88px; background: var(--pink-hot); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 28px; box-shadow: 0 12px 40px rgba(255,26,117,.35); animation: popIn .4s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 48px; color: var(--navy); letter-spacing: -.5px; margin-bottom: 12px; line-height: 1; }
+  .success-title .accent { color: var(--pink-hot); }
+  .success-sub { font-size: 16px; color: var(--grey-600); max-width: 440px; line-height: 1.6; margin-bottom: 36px; }
+  .summary-table { background: white; border-radius: var(--radius); border: 1.5px solid var(--grey-200); overflow: hidden; box-shadow: var(--shadow-sm); width: 100%; max-width: 480px; margin-bottom: 32px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--grey-100); }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-key { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--grey-600); }
+  .summary-val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--navy); font-weight: 500; max-width: 260px; text-align: right; word-break: break-all; }
+
+  /* HELPERS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+  .mb-32 { margin-bottom: 32px; }
+  .mt-24 { margin-top: 24px; }
+
+  /* ANIMATION */
+  .step-panel { animation: fadeUp .3s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes rowIn  { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+  tr.manual-row { animation: rowIn .25s ease; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: white; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); z-index: 999; transform: translateY(80px); opacity: 0; transition: all .3s cubic-bezier(.175,.885,.32,1.275); border-left: 4px solid var(--pink-hot); max-width: 320px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 700px) {
+    .grid-2, .format-grid { grid-template-columns: 1fr; }
+    .page-title { font-size: 32px; }
+    .nav { padding: 0 16px; }
+    .page { padding: 24px 16px 60px; }
+    .stepper .step-line { width: 20px; }
+    .step-label { display: none; }
+    .add-athlete-bar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round">
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+      </svg>
+    </div>
+    <span class="nav-title">Athlete <span>Testing</span> Platform</span>
+  </div>
+  <div class="stepper" id="stepper"></div>
+  <div class="nav-file-badge" id="nav-file-badge" style="display:none"></div>
+</nav>
+
+<div class="page">
+
+  <!-- STEP 1 -->
+  <div id="step1" class="step-panel">
+    <h1 class="page-title">Upload your <span class="accent">Roster</span></h1>
+    <p class="page-sub">Upload your Excel workbook containing class lists, team lists, and your test battery. The app reads everything automatically.</p>
+
+    <div class="grid-2 mb-32">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--pink-hot)" stroke-width="1.8" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="upload-title">Upload Excel File</p>
+        <p class="upload-hint">Click or drag &amp; drop &middot; .xlsx or .xls</p>
+        <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleFileInput(event)"/>
+      </div>
+
+      <div class="demo-card" onclick="loadDemo()">
+        <div class="demo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--pink-hot)" stroke-width="1.8" stroke-linecap="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </div>
+        <p class="demo-title">Try Demo Data</p>
+        <p class="demo-hint">16 athletes &middot; classes &amp; sports teams &middot; 13 tests</p>
+        <span class="btn btn-primary" style="margin-top:4px">Load Demo</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Expected Excel format</div>
+      <div class="format-grid">
+        <div class="format-item">
+          <div class="format-sheet">Sheet 1 &mdash; Athletes / Roster</div>
+          <div class="format-col">Column: <strong>Name</strong> (or "Athlete", "Student")</div>
+          <div class="format-col">Column: <strong>Class</strong> (or "Group", "Team", "Division")</div>
+          <div class="format-col">Extra columns are ignored</div>
+        </div>
+        <div class="format-item">
+          <div class="format-sheet">Sheet named &ldquo;Tests&rdquo;</div>
+          <div class="format-col">Column A: one test name per row</div>
+          <div class="format-col">e.g. &ldquo;40m Sprint (s)&rdquo;</div>
+          <div class="format-col">e.g. &ldquo;Vertical Jump (cm)&rdquo;</div>
+        </div>
+        <div class="format-item">
+          <div class="format-sheet">Multiple Sheets = Multiple Groups</div>
+          <div class="format-col">Each sheet = one class or team</div>
+          <div class="format-col">Sheet name becomes the label</div>
+          <div class="format-col">All sheets merged automatically</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" class="step-panel" style="display:none">
+    <div class="flex-between mb-32">
+      <div>
+        <h1 class="page-title">Configure <span class="accent">Session</span></h1>
+        <p class="page-sub">Choose your class or team, set your dates, and pick which tests to include.</p>
+      </div>
+      <button class="btn btn-outline" onclick="goStep(1)">&larr; Back</button>
+    </div>
+
+    <div class="grid-2 mb-24" style="align-items:start">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <div class="card-label">Select Class or Team</div>
+          <div id="group-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+          <div style="padding:10px 14px;background:var(--grey-100);border-radius:8px;font-family:'DM Mono',monospace;font-size:13px;color:var(--grey-600)" id="athlete-count-badge"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Testing Dates</div>
+          <div class="mb-16">
+            <label class="field-label">Test Date</label>
+            <input type="date" class="field-input" id="test-date"/>
+          </div>
+          <div>
+            <label class="field-label">Test Block</label>
+            <input type="text" class="field-input" id="test-block" placeholder="e.g. Test Block 1 2026" value="Test Block 1 2026"/>
+            <div style="font-size:11px;color:var(--grey-400);margin-top:5px">Free text &mdash; appears as a column in the exported sheet</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="height:fit-content">
+        <div class="flex-between mb-16">
+          <div class="card-label" style="margin:0" id="test-count-label">Select Test Battery</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="selectAllTests()">All</button>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="clearAllTests()">Clear</button>
+          </div>
+        </div>
+        <div class="test-check-grid" id="test-check-grid"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary btn-lg" id="next-btn-2" onclick="goStep(3)" disabled>
+        Start Entering Results
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" class="step-panel" style="display:none">
+    <div class="flex-between mb-24" style="flex-wrap:wrap;gap:16px">
+      <div>
+        <h1 class="page-title" style="font-size:36px">Enter <span class="accent">Results</span></h1>
+        <div class="stat-chips mt-24" id="results-stat-chips"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--grey-600)">COMPLETION</div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--pink-hot)" id="progress-pct">0%</div>
+        </div>
+        <button class="btn btn-outline" onclick="goStep(2)">&larr; Back</button>
+      </div>
+    </div>
+
+    <!-- WALK-IN BAR -->
+    <div class="add-athlete-bar">
+      <div class="walkin-badge">+ Walk-in Athlete</div>
+      <div class="add-field add-field-name">
+        <label class="field-label">Name</label>
+        <input type="text" class="field-input" id="manual-name" placeholder="Full name..." onkeydown="if(event.key==='Enter')addManualAthlete()"/>
+      </div>
+      <div class="add-field add-field-group">
+        <label class="field-label">Class / Team</label>
+        <select class="field-input" id="manual-group" onchange="toggleCustomGroup()"></select>
+      </div>
+      <div class="add-field add-field-custom" id="manual-custom-wrap" style="display:none">
+        <label class="field-label">Type name</label>
+        <input type="text" class="field-input" id="manual-group-custom" placeholder="Class or team name..." onkeydown="if(event.key==='Enter')addManualAthlete()"/>
+      </div>
+      <button class="btn btn-primary" style="padding:11px 22px;flex-shrink:0;align-self:flex-end" onclick="addManualAthlete()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Athlete
+      </button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="results-wrap mb-32" id="results-wrap"></div>
+
+    <!-- SUBMIT -->
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="font-size:13px;color:var(--grey-600)" id="submit-hint"></div>
+      <button class="btn btn-primary btn-lg" onclick="handleExport()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Submit &amp; Export to Excel
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div id="step4" class="step-panel" style="display:none">
+    <div class="success-wrap">
+      <div class="success-check">
+        <svg width="40" height="34" viewBox="0 0 40 34">
+          <polyline points="3,17 15,29 37,3" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="success-title">Export <span class="accent">Complete!</span></h1>
+      <p class="success-sub">Your results &mdash; including any walk-in athletes &mdash; have been added as a new sheet in your Excel workbook and downloaded.</p>
+      <div class="summary-table" id="summary-table"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+        <button class="btn btn-primary btn-lg" onclick="newSession()">New Session</button>
+        <button class="btn btn-navy btn-lg" onclick="goStep(1)">Load New File</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── STATE ── */
+const state = {
+  step: 1, workbook: null, fileName: '',
+  athletes: [], manualAthletes: [],
+  groups: [], tests: [],
+  selectedGroup: 'All', testDate: '', testBlock: 'Test Block 1 2026',
+  selectedTests: [], results: {},
+};
+
+/* ── DEMO DATA ── */
+const DEMO_ATHLETES = [
+  { name: 'Lethabo Mokoena',    group: 'U16A Hockey' },
+  { name: 'Sipho Dlamini',      group: 'U16A Hockey' },
+  { name: 'James van der Berg', group: 'U16A Hockey' },
+  { name: 'Anele Nkosi',        group: 'U16A Hockey' },
+  { name: 'Michael Botha',      group: 'U16A Hockey' },
+  { name: 'Thabo Sithole',      group: 'U18 Rugby'  },
+  { name: 'Kyle Peterson',      group: 'U18 Rugby'  },
+  { name: 'Mandla Khumalo',     group: 'U18 Rugby'  },
+  { name: 'Pieter du Plessis',  group: 'U18 Rugby'  },
+  { name: 'Lerato Molapo',      group: 'Grade 10A'  },
+  { name: 'Aisha Petersen',     group: 'Grade 10A'  },
+  { name: 'Nomsa Bhengu',       group: 'Grade 10A'  },
+  { name: 'Lungisa Mthembu',    group: 'Grade 11B'  },
+  { name: 'Cara Mostert',       group: 'Grade 11B'  },
+  { name: 'Rudi Steyn',         group: 'Grade 11B'  },
+  { name: 'Yolanda Smit',       group: 'Grade 10A'  },
+];
+const DEMO_TESTS = [
+  '40m Sprint (s)', '10m Sprint (s)', 'Vertical Jump (cm)',
+  'Broad Jump (cm)', 'Push-ups (60s)', 'Sit-ups (60s)',
+  'Beep Test (level)', 'Grip Strength L (kg)', 'Grip Strength R (kg)',
+  'Sit & Reach (cm)', 'Agility T-Test (s)', 'Body Mass (kg)', 'Height (cm)',
+];
+
+/* ── SMART CLASS vs TEAM DETECTION ── */
+const SPORTS_RX = /hockey|rugby|soccer|football|cricket|netball|swimming|athletic|tennis|basketball|volleyball|rowing|cycling|polo|squash|triath|softball|baseball|lacrosse|cross.?country/i;
+const TEAM_RX   = /^[Uu]\d+|\b(1st|2nd|3rd|A\s*team|B\s*team|squad|varsity)\b/i;
+
+function isTeam(g) {
+  return g ? (SPORTS_RX.test(g) || TEAM_RX.test(g)) : false;
+}
+function tagClass(g, manual) {
+  if (manual) return 'is-walkin';
+  return isTeam(g) ? 'is-team' : 'is-class';
+}
+
+/* ── STEPPER ── */
+const STEP_NAMES = ['Load Data', 'Configure', 'Enter Results', 'Export'];
+function renderStepper() {
+  document.getElementById('stepper').innerHTML = STEP_NAMES.map((lbl, i) => {
+    const n = i+1, done = state.step>n, active = state.step===n;
+    const cls = done?'done':active?'active':'idle';
+    const inner = done
+      ? '<svg width="14" height="12" viewBox="0 0 14 12"><polyline points="1,6 5,10 13,1" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      : n;
+    return `<div class="step-item">
+      <div class="step-dot">
+        <div class="step-circle ${cls}">${inner}</div>
+        <span class="step-label ${cls}">${lbl}</span>
+      </div>
+      ${i<3?`<div class="step-line ${done?'done':'idle'}"></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+/* ── NAVIGATION ── */
+function goStep(n) {
+  state.step = n;
+  [1,2,3,4].forEach(i => document.getElementById('step'+i).style.display = i===n?'':'none');
+  renderStepper();
+  if (n===2) renderStep2();
+  if (n===3) renderStep3();
+}
+
+/* ── FILE LOADING ── */
+function handleFileInput(e) { const f=e.target.files[0]; if(f) readFile(f); }
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); const f=e.dataTransfer.files[0]; if(f) readFile(f); });
+
+function readFile(file) {
+  const r = new FileReader();
+  r.onload = e => { const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'}); applyWorkbook(wb, file.name); };
+  r.readAsArrayBuffer(file);
+}
+
+function applyWorkbook(wb, name) {
+  state.workbook = wb; state.fileName = name;
+  const athletes = [];
+  wb.SheetNames.forEach(sheet => {
+    if (/^tests?$/i.test(sheet.trim())) return;
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheet]);
+    if (!rows.length) return;
+    rows.forEach(row => {
+      const keys = Object.keys(row);
+      if (!keys.length) return;
+      const nk = keys.find(k => /name|athlete|player|student/i.test(k)) || keys[0];
+      const gk = keys.find(k => /group|class|division|team|squad/i.test(k)) || keys[1];
+      const n  = row[nk] ? String(row[nk]).trim() : null;
+      if (!n) return;
+      const g  = gk && row[gk] ? String(row[gk]).trim() : sheet;
+      athletes.push({ name:n, group:g });
+    });
+  });
+  const ts = wb.SheetNames.find(n => /^tests?$/i.test(n.trim()));
+  let tests = DEMO_TESTS;
+  if (ts) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[ts],{header:1});
+    const parsed = rows.flat().filter(v => v && typeof v==='string' && v.trim());
+    if (parsed.length) tests = parsed.map(t => t.trim());
+  }
+  state.athletes=athletes; state.groups=[...new Set(athletes.map(a=>a.group))];
+  state.tests=tests; state.selectedGroup='All'; state.selectedTests=[];
+  state.results={}; state.manualAthletes=[];
+  document.getElementById('nav-file-badge').textContent = '📂 '+name;
+  document.getElementById('nav-file-badge').style.display = '';
+  showToast('Loaded '+athletes.length+' athletes from '+name);
+  goStep(2);
+}
+
+function loadDemo() {
+  state.workbook=null; state.fileName='demo_roster.xlsx';
+  state.athletes=DEMO_ATHLETES; state.groups=[...new Set(DEMO_ATHLETES.map(a=>a.group))];
+  state.tests=DEMO_TESTS; state.selectedGroup='All'; state.selectedTests=[];
+  state.results={}; state.manualAthletes=[];
+  document.getElementById('nav-file-badge').textContent='📂 demo_roster.xlsx';
+  document.getElementById('nav-file-badge').style.display='';
+  showToast('Demo data loaded — 16 athletes across 4 classes & teams');
+  goStep(2);
+}
+
+/* ── STEP 2 ── */
+function renderStep2() {
+  if (!state.testDate) state.testDate = new Date().toISOString().split('T')[0];
+  document.getElementById('test-date').value  = state.testDate;
+  document.getElementById('test-block').value = state.testBlock;
+  document.getElementById('test-date').onchange  = e => state.testDate  = e.target.value;
+  document.getElementById('test-block').oninput  = e => state.testBlock = e.target.value;
+  renderGroupPills(); renderTestGrid(); updateNextBtn2();
+}
+
+function renderGroupPills() {
+  const groups = ['All', ...state.groups];
+  document.getElementById('group-pills').innerHTML = groups.map(g => `
+    <button class="pill ${state.selectedGroup===g?'active':''}"
+      onclick="selectGroup('${g.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">
+      ${g==='All' ? 'All Classes &amp; Teams' : g}
+    </button>`).join('');
+  const n = filteredAthletes().length;
+  document.getElementById('athlete-count-badge').textContent =
+    n+' athlete'+(n!==1?'s':'')+' selected';
+}
+
+function selectGroup(g) { state.selectedGroup=g; renderGroupPills(); }
+
+function filteredAthletes() {
+  return state.selectedGroup==='All' ? state.athletes
+    : state.athletes.filter(a => a.group===state.selectedGroup);
+}
+function allTableAthletes() { return [...filteredAthletes(), ...state.manualAthletes]; }
+
+function renderTestGrid() {
+  document.getElementById('test-check-grid').innerHTML = state.tests.map(t => {
+    const checked = state.selectedTests.includes(t);
+    return `<label class="test-check-item ${checked?'checked':''}" onclick="toggleTest('${t.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">
+      <div class="checkbox-box">
+        <svg width="10" height="9" viewBox="0 0 10 9"><polyline points="1,4.5 4,7.5 9,1" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <span class="check-label">${t}</span>
+    </label>`;
+  }).join('');
+  updateTestCountLabel();
+}
+
+function toggleTest(t) {
+  state.selectedTests = state.selectedTests.includes(t)
+    ? state.selectedTests.filter(x=>x!==t) : [...state.selectedTests, t];
+  renderTestGrid(); updateNextBtn2();
+}
+function selectAllTests() { state.selectedTests=[...state.tests]; renderTestGrid(); updateNextBtn2(); }
+function clearAllTests()  { state.selectedTests=[]; renderTestGrid(); updateNextBtn2(); }
+function updateTestCountLabel() {
+  document.getElementById('test-count-label').textContent =
+    'Select Test Battery ('+state.selectedTests.length+' selected)';
+}
+function updateNextBtn2() {
+  document.getElementById('next-btn-2').disabled =
+    !(state.selectedTests.length>0 && filteredAthletes().length>0);
+}
+
+/* ── STEP 3 ── */
+function renderStep3() {
+  const tests = state.selectedTests;
+
+  // Stat chips
+  const walkinCount = state.manualAthletes.length;
+  const rosterCount = filteredAthletes().length;
+  const athleteDisplay = walkinCount
+    ? rosterCount+' + '+walkinCount+' walk-in'
+    : String(rosterCount);
+
+  document.getElementById('results-stat-chips').innerHTML = [
+    { key: 'Class / Team', val: state.selectedGroup },
+    { key: 'Date',         val: state.testDate },
+    { key: 'Block',        val: state.testBlock },
+    { key: 'Athletes',     val: athleteDisplay },
+    { key: 'Tests',        val: tests.length },
+  ].map(({key,val}) => `
+    <div class="stat-chip">
+      <span class="stat-key">${key}</span>
+      <span class="stat-val">${val}</span>
+    </div>`).join('');
+
+  // Populate group dropdown for walk-in
+  const sel = document.getElementById('manual-group');
+  sel.innerHTML = '<option value="">Select class or team...</option>'
+    + state.groups.map(g => `<option value="${esc(g)}">${g}</option>`).join('')
+    + '<option value="__other__">+ Other (type below)</option>';
+  document.getElementById('manual-custom-wrap').style.display = 'none';
+
+  // Build table
+  const headerCols = tests.map(t => `<th class="th-test">${t}</th>`).join('');
+  const rows = allTableAthletes().map(a => buildRow(a, tests)).join('');
+
+  document.getElementById('results-wrap').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th class="th-sticky" style="min-width:210px">Athlete Name</th>
+          <th style="min-width:130px">Class / Team</th>
+          ${headerCols}
+          <th style="width:44px"></th>
+        </tr>
+      </thead>
+      <tbody id="results-tbody">${rows}</tbody>
+    </table>`;
+
+  updateProgress();
+}
+
+function buildRow(a, tests) {
+  const tc = tagClass(a.group, a.isManual);
+  const tagLabel = a.isManual ? '&#9733; Walk-in' : a.group;
+  const hasSome = tests.some(t => state.results[a.name]?.[t] !== undefined && state.results[a.name]?.[t] !== '');
+
+  const inputs = tests.map(t => {
+    const v = state.results[a.name]?.[t] ?? '';
+    return `<td class="td-result">
+      <input class="res-input${v!==''?' has-val':''}" type="text"
+        value="${esc(String(v))}" placeholder="&mdash;"
+        data-athlete="${esc(a.name)}" data-test="${esc(t)}"
+        oninput="updateResult(this)" onfocus="this.select()"/>
+    </td>`;
+  }).join('');
+
+  const removeBtn = a.isManual
+    ? `<td style="text-align:center;padding:4px 6px">
+        <button class="btn-ghost-red" title="Remove" onclick="removeManualAthlete('${a.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">&#10005;</button>
+       </td>`
+    : '<td></td>';
+
+  return `<tr class="${a.isManual?'manual-row':''}">
+    <td class="td-sticky" style="min-width:210px">
+      <div class="athlete-name">
+        <div class="filled-dot${hasSome?' has-data':''}"></div>
+        ${a.name}
+      </div>
+    </td>
+    <td><span class="group-tag ${tc}">${tagLabel}</span></td>
+    ${inputs}
+    ${removeBtn}
+  </tr>`;
+}
+
+// Safe HTML attribute escaping
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function updateResult(input) {
+  const athlete = input.dataset.athlete, test = input.dataset.test, val = input.value;
+  if (!state.results[athlete]) state.results[athlete] = {};
+  state.results[athlete][test] = val;
+  input.classList.toggle('has-val', val !== '');
+  const dot = input.closest('tr').querySelector('.filled-dot');
+  const any = state.selectedTests.some(t => state.results[athlete]?.[t] !== undefined && state.results[athlete]?.[t] !== '');
+  dot.classList.toggle('has-data', any);
+  updateProgress();
+}
+
+function updateProgress() {
+  const all    = allTableAthletes();
+  const filled = all.filter(a => state.selectedTests.some(t => state.results[a.name]?.[t] !== undefined && state.results[a.name]?.[t] !== '')).length;
+  const pct    = all.length ? Math.round(filled/all.length*100) : 0;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-pct').textContent  = pct+'%';
+  document.getElementById('submit-hint').textContent   =
+    filled+' of '+all.length+' athlete'+(all.length!==1?'s':'')+' have at least one result';
+}
+
+/* ── WALK-IN ADD / REMOVE ── */
+function toggleCustomGroup() {
+  const v = document.getElementById('manual-group').value;
+  document.getElementById('manual-custom-wrap').style.display = v==='__other__' ? '' : 'none';
+}
+
+function addManualAthlete() {
+  const nameEl   = document.getElementById('manual-name');
+  const groupEl  = document.getElementById('manual-group');
+  const customEl = document.getElementById('manual-group-custom');
+  const name     = nameEl.value.trim();
+  const group    = groupEl.value==='__other__' ? customEl.value.trim() : groupEl.value;
+
+  if (!name)  { showToast('Please enter the athlete\'s name'); nameEl.focus();  return; }
+  if (!group) { showToast('Please select or enter a class / team'); groupEl.focus(); return; }
+
+  const allNames = allTableAthletes().map(a => a.name.toLowerCase());
+  if (allNames.includes(name.toLowerCase())) {
+    showToast('"'+name+'" is already in the list'); nameEl.focus(); return;
+  }
+
+  const athlete = { name, group, isManual: true };
+  state.manualAthletes.push(athlete);
+
+  // Append row without full re-render
+  const tbody = document.getElementById('results-tbody');
+  if (tbody) {
+    const tmp = document.createElement('tbody');
+    tmp.innerHTML = buildRow(athlete, state.selectedTests);
+    tbody.appendChild(tmp.firstElementChild);
+  }
+
+  nameEl.value = '';
+  if (groupEl.value === '__other__') customEl.value = '';
+  // Keep group selection so the next walk-in is faster
+  nameEl.focus();
+
+  updateProgress();
+  showToast(name+' added as walk-in ('+group+')');
+}
+
+function removeManualAthlete(name) {
+  state.manualAthletes = state.manualAthletes.filter(a => a.name !== name);
+  delete state.results[name];
+  // Re-render tbody
+  const tbody = document.getElementById('results-tbody');
+  if (tbody) {
+    const tmp = document.createElement('tbody');
+    tmp.innerHTML = allTableAthletes().map(a => buildRow(a, state.selectedTests)).join('');
+    tbody.parentNode.replaceChild(tmp, tbody);
+    tmp.id = 'results-tbody';
+  }
+  updateProgress();
+  showToast('Removed '+name);
+}
+
+/* ── EXPORT ── */
+function handleExport() {
+  const athletes = allTableAthletes(), tests = state.selectedTests;
+  const headers  = ['Athlete Name','Class / Team','Test Date','Test Block',...tests];
+  const rows     = athletes.map(a => [
+    a.name, a.group, state.testDate, state.testBlock,
+    ...tests.map(t => {
+      const v = state.results[a.name]?.[t];
+      if (v===undefined||v==='') return '';
+      return isNaN(v)||v==='' ? v : Number(v);
+    }),
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws['!cols'] = [{wch:28},{wch:22},{wch:14},{wch:24},...tests.map(()=>({wch:20}))];
+
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let C=range.s.c; C<=range.e.c; C++) {
+    const cell = XLSX.utils.encode_cell({r:0,c:C});
+    if (!ws[cell]) continue;
+    ws[cell].s = { font:{bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'0D1B40'}}, alignment:{horizontal:'center',wrapText:true} };
+  }
+
+  let wb;
+  if (state.workbook) {
+    const arr = XLSX.write(state.workbook,{bookType:'xlsx',type:'array'});
+    wb = XLSX.read(new Uint8Array(arr),{type:'array'});
+  } else {
+    wb = XLSX.utils.book_new();
+  }
+
+  const dateTag = (state.testDate||'NoDate').replace(/-/g,'');
+  let sheetName = 'Results_'+dateTag, n=1;
+  while (wb.SheetNames.includes(sheetName)) sheetName = 'Results_'+dateTag+'_'+(n++);
+  XLSX.utils.book_append_sheet(wb, ws, sheetName.substring(0,31));
+
+  const outName = (state.fileName.replace(/\.xlsx?$/i,'')||'Roster')+'_Results_'+dateTag+'.xlsx';
+  XLSX.writeFile(wb, outName);
+
+  const walkins = state.manualAthletes.length;
+  document.getElementById('summary-table').innerHTML = [
+    { key:'File Downloaded',   val: outName },
+    { key:'New Sheet Added',   val: sheetName },
+    { key:'Class / Team',      val: state.selectedGroup },
+    { key:'Test Date',         val: state.testDate },
+    { key:'Test Block',        val: state.testBlock },
+    { key:'Athletes (Roster)', val: athletes.length - walkins },
+    ...(walkins ? [{ key:'Walk-ins Added', val: walkins }] : []),
+    { key:'Tests Included',    val: tests.length },
+  ].map(({key,val}) => `
+    <div class="summary-row">
+      <span class="summary-key">${key}</span>
+      <span class="summary-val">${val}</span>
+    </div>`).join('');
+
+  goStep(4);
+}
+
+function newSession() {
+  state.results={}; state.manualAthletes=[];
+  state.selectedTests=[]; state.testDate='';
+  goStep(2);
+}
+
+/* ── TOAST ── */
+let tt;
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+renderStepper();
+</script>
+</body>
+</html>
